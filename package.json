@@ -108,7 +108,7 @@
     ],
     "extraResources": [
       { "from": "examples/extensions/agent-kanban", "to": "bundled-extensions/agent-kanban" },
-      { "from": "bundled-extensions", "to": "bundled-extensions" }
+      { "from": "bundled-extensions", "to": "bundled-extensions", "filter": ["**/*", "!agent-kanban", "!agent-kanban/**"] }
     ],
     "beforeBuild": "scripts/before-build.js",
     "icon": "resources/icon.png",

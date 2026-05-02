@@ -2480,16 +2480,19 @@ function App(): JSX.Element {
     const el = canvasRef.current
     if (!el) return
     const onWheel = (e: WheelEvent) => {
-      if (!e.metaKey && !e.ctrlKey) return
       e.preventDefault()
-      const factor = e.deltaY < 0 ? 1.08 : 0.92
-      const newZoom = Math.max(0.25, Math.min(2, viewport.zoom * factor))
-      const rect = el.getBoundingClientRect()
-      const mx = e.clientX - rect.left
-      const my = e.clientY - rect.top
-      const wx = (mx - viewport.tx) / viewport.zoom
-      const wy = (my - viewport.ty) / viewport.zoom
-      setViewport({ tx: mx - wx * newZoom, ty: my - wy * newZoom, zoom: newZoom })
+      if (e.metaKey || e.ctrlKey) {
+        const factor = e.deltaY < 0 ? 1.08 : 0.92
+        const newZoom = Math.max(0.25, Math.min(2, viewport.zoom * factor))
+        const rect = el.getBoundingClientRect()
+        const mx = e.clientX - rect.left
+        const my = e.clientY - rect.top
+        const wx = (mx - viewport.tx) / viewport.zoom
+        const wy = (my - viewport.ty) / viewport.zoom
+        setViewport({ tx: mx - wx * newZoom, ty: my - wy * newZoom, zoom: newZoom })
+      } else {
+        setViewport(v => ({ ...v, tx: v.tx - e.deltaX, ty: v.ty - e.deltaY }))
+      }
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
