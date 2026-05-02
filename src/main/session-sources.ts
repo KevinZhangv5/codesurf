@@ -1654,20 +1654,8 @@ async function parseClaudeChatState(
 
   try {
     await scanJsonlFile(filePath, (line, lineNumber) => {
-      try {
-        const evt = JSON.parse(line)
-        const role = roleFromUnknown(evt?.type) ?? roleFromUnknown(evt?.role)
-        if (!role || typeof evt?.content !== 'string') return
-        const message = makeImportedMessage(
-          `claude-${lineNumber - 1}`,
-          role,
-          evt.content,
-          Date.parse(evt?.timestamp ?? '') || Date.now() + lineNumber,
-        )
-        if (message) messages.push(message)
-      } catch {
-        // ignore malformed transcript lines
-      }
+      const message = parseClaudeLine(line, lineNumber - 1)
+      if (message) messages.push(message)
     })
   } catch {
     return null
@@ -1677,7 +1665,7 @@ async function parseClaudeChatState(
     provider: 'claude',
     model: entry.model,
     sessionId: entry.sessionId,
-    messages,
+    messages: dedupeImportedMessages(messages),
   }
 }
 
