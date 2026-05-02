@@ -2480,8 +2480,8 @@ function App(): JSX.Element {
     const el = canvasRef.current
     if (!el) return
     const onWheel = (e: WheelEvent) => {
-      e.preventDefault()
       if (e.metaKey || e.ctrlKey) {
+        e.preventDefault()
         const factor = e.deltaY < 0 ? 1.08 : 0.92
         const newZoom = Math.max(0.25, Math.min(2, viewport.zoom * factor))
         const rect = el.getBoundingClientRect()
@@ -2490,9 +2490,27 @@ function App(): JSX.Element {
         const wx = (mx - viewport.tx) / viewport.zoom
         const wy = (my - viewport.ty) / viewport.zoom
         setViewport({ tx: mx - wx * newZoom, ty: my - wy * newZoom, zoom: newZoom })
-      } else {
-        setViewport(v => ({ ...v, tx: v.tx - e.deltaX, ty: v.ty - e.deltaY }))
+        return
       }
+      // If the wheel originates inside a child element that can scroll in the
+      // active axis, let the browser handle native scrolling. Only pan the
+      // canvas when the wheel hits an empty/non-scrollable surface.
+      let node = e.target as Node | null
+      while (node && node !== el) {
+        if (node instanceof HTMLElement) {
+          const style = getComputedStyle(node)
+          const overflowY = style.overflowY
+          const overflowX = style.overflowX
+          const canScrollY = (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay')
+            && node.scrollHeight > node.clientHeight
+          const canScrollX = (overflowX === 'auto' || overflowX === 'scroll' || overflowX === 'overlay')
+            && node.scrollWidth > node.clientWidth
+          if ((canScrollY && e.deltaY !== 0) || (canScrollX && e.deltaX !== 0)) return
+        }
+        node = node.parentNode
+      }
+      e.preventDefault()
+      setViewport(v => ({ ...v, tx: v.tx - e.deltaX, ty: v.ty - e.deltaY }))
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
